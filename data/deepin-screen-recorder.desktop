@@ -1,0 +1,38 @@
+[Desktop Entry]
+Type=Application
+Name=Screen Capture
+Name[zh_CN]=截图录屏
+Name[zh_TW]=截圖錄影
+Comment=Capture, annotate and record your screen
+Comment[zh_CN]=截取、标注或录制屏幕
+Icon=camera-photo
+Exec=deepin-screen-recorder
+Terminal=false
+Categories=AudioVideo;Video;Recorder;
+Keywords=screenshot;record;capture;OCR;
+Actions=Record;Fullscreen;Delay;Scroll;OCR;
+
+[Desktop Action Record]
+Name=Record screen
+Name[zh_CN]=录屏
+Exec=deepin-screen-recorder --record
+
+[Desktop Action Fullscreen]
+Name=Capture full screen
+Name[zh_CN]=截取全屏
+Exec=deepin-screen-recorder --fullscreen
+
+[Desktop Action Delay]
+Name=Capture after 5 seconds
+Name[zh_CN]=延时 5 秒截图
+Exec=deepin-screen-recorder --delay 5
+
+[Desktop Action Scroll]
+Name=Scrolling screenshot
+Name[zh_CN]=滚动截图
+Exec=deepin-screen-recorder --scroll
+
+[Desktop Action OCR]
+Name=Recognize text
+Name[zh_CN]=识别文字
+Exec=deepin-screen-recorder --ocr

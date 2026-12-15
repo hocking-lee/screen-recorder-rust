@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=com.deepin.Screenshot
+Exec=@BINDIR@/deepin-screen-recorder --dbus

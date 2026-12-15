@@ -1,0 +1,18 @@
+[package]
+name = "deepin-screen-recorder"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Screen capture, annotation and recording for Linux desktops"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+gtk = { package = "gtk4", version = "0.11", features = ["v4_12"] }
+x11rb = { version = "0.13", features = ["xfixes", "xtest", "shape", "randr"] }
+tempfile = "3"
+signal-hook = "0.3"
+gstreamer = "0.25"
+
+[profile.dev]
+debug = 0
