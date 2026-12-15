@@ -44,7 +44,7 @@ fn sources(cfg: &Settings, strict: bool) -> Result<Vec<String>> {
     }
     Ok(out)
 }
-fn countdown(r: Rect) -> bool {
+fn countdown(r: Rect) -> Result<bool> {
     let label = gtk::Label::new(None);
     let win = gtk::Window::builder()
         .title("录屏倒计时")
@@ -62,8 +62,7 @@ fn countdown(r: Rect) -> bool {
         gtk::glib::Propagation::Proceed
     });
     win.add_controller(keys);
-    win.present();
-    let _ = screen::place(
+    screen::present(
         &win,
         Rect {
             x: r.x + r.w / 2 - 58,
@@ -71,21 +70,21 @@ fn countdown(r: Rect) -> bool {
             w: 116,
             h: 116,
         },
-        false,
-    );
+        screen::Role::Tool,
+    )?;
     for n in (1..=3).rev() {
         label.set_text(&n.to_string());
         for _ in 0..20 {
             pump(50);
             if stopped() || !win.is_visible() {
                 win.destroy();
-                return false;
+                return Ok(false);
             }
         }
     }
     win.destroy();
     pump(120);
-    !stopped()
+    Ok(!stopped())
 }
 struct Video<'a> {
     r: Rect,
@@ -414,7 +413,7 @@ pub fn run(
         stream,
         duration: a.duration,
     };
-    if (interactive || a.record_full.is_some()) && !countdown(r) {
+    if (interactive || a.record_full.is_some()) && !countdown(r)? {
         return Ok(false);
     }
     let tmp = tempfile::Builder::new()

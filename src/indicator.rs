@@ -246,14 +246,13 @@ impl Indicator {
                         .child(&gtk::Label::new(Some(&label)))
                         .build();
                     win.add_css_class("hint");
-                    win.present();
                     let r = Rect {
                         x: (self.area.x + self.area.w / 2 - 95).max(0),
                         y: (self.area.bottom() - 80).max(0),
                         w: 190,
                         h: 44,
                     };
-                    screen::place(&win, r, true)?;
+                    screen::present(&win, r, screen::Role::Hint)?;
                     self.hint = Some((win, Instant::now(), label));
                 }
             } else if self

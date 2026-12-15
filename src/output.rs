@@ -258,8 +258,7 @@ pub fn pin(im: &Pixbuf, r: Rect) -> Result<()> {
         glib::Propagation::Stop
     });
     win.add_controller(scroll);
-    win.present();
-    screen::place(&win, r, false)?;
+    screen::present(&win, r, screen::Role::Pin)?;
     while win.is_visible() && !stopped() {
         pump(30)
     }

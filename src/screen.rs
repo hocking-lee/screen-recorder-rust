@@ -120,6 +120,26 @@ impl X11 {
     fn atom(&self, s: &str) -> Result<Atom> {
         Ok(self.conn.intern_atom(false, s.as_bytes())?.reply()?.atom)
     }
+    fn focus_overlay(self, win: &gtk::Window, id: Window) -> Result<()> {
+        let previous = self.conn.get_input_focus()?.reply()?;
+        self.conn
+            .set_input_focus(InputFocus::POINTER_ROOT, id, x11rb::CURRENT_TIME)?
+            .check()?;
+        win.connect_unmap(move |_| {
+            // The previous client may have closed or become hidden.
+            let _ = self.restore_focus(id, previous);
+        });
+        Ok(())
+    }
+    fn restore_focus(&self, id: Window, previous: GetInputFocusReply) -> Result<()> {
+        // Don't steal focus if the user switched windows in the meantime.
+        if self.conn.get_input_focus()?.reply()?.focus == id {
+            self.conn
+                .set_input_focus(previous.revert_to, previous.focus, x11rb::CURRENT_TIME)?
+                .check()?;
+        }
+        Ok(())
+    }
     fn values(&self, w: Window, k: &str) -> Vec<u32> {
         self.atom(k)
             .ok()
@@ -217,23 +237,63 @@ impl X11 {
 unsafe extern "C" {
     fn gdk_x11_surface_get_xid(surface: *mut gdk::ffi::GdkSurface) -> std::ffi::c_ulong;
 }
-pub fn place(win: &gtk::Window, r: Rect, pass: bool) -> Result<()> {
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Role {
+    Selection,
+    Tool,
+    Hint,
+    Pin,
+}
+
+pub fn present(win: &gtk::Window, r: Rect, role: Role) -> Result<()> {
     use glib::translate::ToGlibPtr;
-    let surface = win.surface().context("窗口尚未显示")?;
-    if pass {
-        surface.set_input_region(Some(&gtk::cairo::Region::create()));
-    }
+    use x11rb::wrapper::ConnectionExt as _;
+
     if wayland() {
+        if role == Role::Selection {
+            win.fullscreen();
+        }
+        win.present();
         return Ok(());
     }
-    // SAFETY: the referenced surface is alive and belongs to the X11 backend.
+
+    // Create the X window without mapping it. Once mapped, i3 may already
+    // have tiled the window or cancelled another client's fullscreen mode.
+    WidgetExt::realize(win);
+    let surface = win.surface().context("无法创建窗口")?;
     ensure!(
         surface.display().type_().name().contains("X11"),
         "需要 X11 窗口"
     );
+    if role == Role::Hint {
+        surface.set_input_region(Some(&gtk::cairo::Region::create()));
+    }
+    // GDK and x11rb use separate connections. Finish creation before
+    // changing attributes, and finish mapping before requesting focus.
     surface.display().sync();
+    // SAFETY: the referenced surface is alive and belongs to the X11 backend.
     let id = unsafe { gdk_x11_surface_get_xid(surface.to_glib_none().0) } as u32;
     let x = X11::connect()?;
+    if role == Role::Pin {
+        // Keep pinned images managed so the WM can handle drag-to-move.
+        x.conn
+            .change_property32(
+                PropMode::REPLACE,
+                id,
+                x.atom("_NET_WM_WINDOW_TYPE")?,
+                AtomEnum::ATOM,
+                &[x.atom("_NET_WM_WINDOW_TYPE_DIALOG")?],
+            )?
+            .check()?;
+        win.present();
+    } else {
+        x.conn
+            .change_window_attributes(id, &ChangeWindowAttributesAux::new().override_redirect(1))?
+            .check()?;
+        win.set_visible(true);
+    }
+    surface.display().sync();
     x.conn
         .configure_window(
             id,
@@ -245,14 +305,18 @@ pub fn place(win: &gtk::Window, r: Rect, pass: bool) -> Result<()> {
                 .stack_mode(StackMode::ABOVE),
         )?
         .check()?;
-    let state = x.atom("_NET_WM_STATE")?;
-    let data = [1, x.atom("_NET_WM_STATE_ABOVE")?, 0, 1, 0];
-    x.conn.send_event(
-        false,
-        x.root,
-        EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
-        ClientMessageEvent::new(32, id, state, data),
-    )?;
-    x.conn.flush()?;
+    if role == Role::Pin {
+        let state = x.atom("_NET_WM_STATE")?;
+        let data = [1, x.atom("_NET_WM_STATE_ABOVE")?, 0, 1, 0];
+        x.conn.send_event(
+            false,
+            x.root,
+            EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+            ClientMessageEvent::new(32, id, state, data),
+        )?;
+        x.conn.flush()?;
+    } else if role != Role::Hint {
+        x.focus_overlay(win, id)?;
+    }
     Ok(())
 }

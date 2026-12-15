@@ -89,7 +89,6 @@ pub fn run(r: Rect, interactive: bool) -> Result<Pixbuf> {
     win.set_child(Some(&row));
     let b = x.bounds()?;
     if interactive {
-        win.present();
         let y = if r.y >= 58 {
             r.y - 58
         } else if r.bottom() + 58 <= b.h {
@@ -97,7 +96,7 @@ pub fn run(r: Rect, interactive: bool) -> Result<Pixbuf> {
         } else {
             0
         };
-        screen::place(
+        screen::present(
             &win,
             Rect {
                 x: r.x.min((b.w - 460).max(0)),
@@ -105,7 +104,7 @@ pub fn run(r: Rect, interactive: bool) -> Result<Pixbuf> {
                 w: 460,
                 h: 48,
             },
-            false,
+            screen::Role::Tool,
         )?;
     }
     let mut idle = 0;

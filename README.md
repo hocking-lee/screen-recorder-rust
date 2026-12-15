@@ -76,7 +76,10 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 tests/desktop.sh
+tests/i3.sh
 tests/audio.sh
 ```
 
 桌面测试需要 Bash、Xvfb、xauth、xdotool、ImageMagick 7、D-Bus、FFmpeg、ffprobe 和 GStreamer 插件。音频测试另需 PipeWire、pipewire-pulse、WirePlumber 和 pactl。脚本自行启动虚拟显示和独立会话总线，音频测试使用合成音源和虚拟设备。
+
+i3 测试另需 i3-wm、xfce4-terminal 和 xprop。脚本在独立的 i3 会话中检查单屏和模拟双屏下的跨屏选区、贴图、录屏倒计时及退出后的焦点和全屏状态。可运行 `GDK_SCALE=2 tests/i3.sh` 检查两倍缩放。

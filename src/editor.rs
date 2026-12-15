@@ -952,11 +952,7 @@ pub fn run(screen: Screen, cfg: Settings, mode: Mode, hide: bool) -> Result<Opti
         glib::Propagation::Stop
     });
     win.add_controller(keys);
-    if screen::wayland() {
-        win.fullscreen();
-    }
-    win.present();
-    screen::place(&win, bounds, false)?;
+    screen::present(&win, bounds, screen::Role::Selection)?;
     while win.is_visible() && !stopped() {
         pump(10);
         let mut s = shared.borrow_mut();
@@ -982,8 +978,10 @@ pub fn run(screen: Screen, cfg: Settings, mode: Mode, hide: bool) -> Result<Opti
             holder.set_visible(show);
             if show {
                 rebuild(&bar, &shared, &s);
-                let bw = (bar.measure(Horizontal, -1).1 + 2).min((w - 16).max(1));
-                let bh = (bar.measure(Vertical, bw).1 + 2).min((h - 16).max(1));
+                // On narrow outputs the toolbar scrolls inside the holder.
+                let (min_width, natural_width, ..) = bar.measure(Horizontal, -1);
+                let bw = (natural_width + 2).min((w - 16).max(1));
+                let bh = (bar.measure(Vertical, bw.max(min_width)).1 + 2).min((h - 16).max(1));
                 holder.set_size_request(bw, bh);
                 let left = (s.r.right() / scale - bw).clamp(8, (w - bw - 8).max(8));
                 let mut top = s.r.bottom() / scale + 10;
